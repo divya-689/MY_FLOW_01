@@ -83,8 +83,8 @@ export const ApiBuilder: React.FC = () => {
               type="text"
               value={selectedApi.url}
               onChange={(e) => updateApi(selectedApi.id, { url: e.target.value })}
-              className="flex-1 min-w-96 px-3 py-1.5 bg-gray-700 border border-gray-600 rounded-md text-white text-sm"
-              placeholder="Enter API URL"
+              className="flex-1 min-w-96 px-3 py-1.5 bg-gray-700 border border-gray-600 rounded-md text-white text-sm font-mono"
+              placeholder="https://api.example.com/users?search={{inputName.text}}"
             />
           </div>
         </div>

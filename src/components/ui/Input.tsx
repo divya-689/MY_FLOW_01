@@ -9,10 +9,10 @@ interface InputComponentProps {
   onChange?: (value: string) => void;
 }
 
-export const Input: React.FC<InputComponentProps> = ({ 
-  component, 
-  isPreview = false, 
-  onChange 
+export const Input: React.FC<InputComponentProps> = ({
+  component,
+  isPreview = false,
+  onChange
 }) => {
   const props = component.props as InputProps;
   const [value, setValue] = useState(props.defaultText || '');
@@ -20,7 +20,7 @@ export const Input: React.FC<InputComponentProps> = ({
   const [isValid, setIsValid] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [isFocused, setIsFocused] = useState(false);
-  const { runApi, updateGlobalState, components } = useAppStore();
+  const { runApi, updateGlobalState, updateComponent, components } = useAppStore();
 
   const baseStyle = {
     width: '100%',
@@ -132,14 +132,23 @@ export const Input: React.FC<InputComponentProps> = ({
 
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
-    
+
     // Enforce max characters
     if (props.maxChars && newValue.length > props.maxChars) {
       return;
     }
-    
+
     setValue(newValue);
     onChange?.(newValue);
+
+    // Update component state in store so other components can access it
+    updateComponent(component.id, {
+      props: {
+        ...component.props,
+        defaultText: newValue,
+        currentValue: newValue
+      }
+    });
 
     // Execute onTextChanged if provided
     if (props.onTextChanged && isPreview) {

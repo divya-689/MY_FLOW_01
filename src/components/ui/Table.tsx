@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ComponentData, TableProps } from '../../types';
 import { ChevronUp, ChevronDown, Search, Filter, Download, RefreshCw, ChevronLeft, ChevronRight, MoreHorizontal, Eye, CreditCard as Edit, Trash2 } from 'lucide-react';
+import { useAppStore } from '../../store/useAppStore';
+import { evaluateExpression } from '../../utils/expressionEvaluator';
 
 interface TableComponentProps {
   component: ComponentData;
@@ -14,6 +16,8 @@ export const Table: React.FC<TableComponentProps> = ({ component, isPreview = fa
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [searchTerm, setSearchTerm] = useState(props.defaultSearchText || '');
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
+  const [evaluatedData, setEvaluatedData] = useState<any[]>([]);
+  const { components, apis, globalState } = useAppStore();
 
   const baseStyle = {
     width: '100%',
@@ -30,7 +34,21 @@ export const Table: React.FC<TableComponentProps> = ({ component, isPreview = fa
     { id: 5, name: 'Charlie Wilson', email: 'charlie@example.com', role: 'Developer', status: 'Active', salary: 80000, joinDate: '2023-04-12' },
   ];
 
-  const data = props.tableData && props.tableData.length > 0 ? props.tableData : sampleData;
+  // Evaluate tableData expression if it contains bindings
+  useEffect(() => {
+    if (props.tableData && typeof props.tableData === 'string') {
+      // String binding like "{{getUsersAPI.data}}"
+      const context = { components, apis, globalState };
+      const result = evaluateExpression(props.tableData, context);
+      setEvaluatedData(Array.isArray(result) ? result : []);
+    } else if (Array.isArray(props.tableData)) {
+      setEvaluatedData(props.tableData);
+    } else {
+      setEvaluatedData(sampleData);
+    }
+  }, [props.tableData, components, apis, globalState]);
+
+  const data = evaluatedData.length > 0 ? evaluatedData : sampleData;
 
   // Default columns if none provided
   const defaultColumns = [

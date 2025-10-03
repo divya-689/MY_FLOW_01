@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { ComponentData, ComponentType, ApiEndpoint, SqlQuery, Datasource, AppPage, GlobalState, CodeGeneration, AppSettings, Theme, ActionConfig } from '../types';
+import { evaluateExpression, evaluateObjectExpressions } from '../utils/expressionEvaluator';
 
 const defaultTheme: Theme = {
   id: 'default',
@@ -345,18 +346,56 @@ export const useAppStore = create<AppState>((set, get) => ({
     const state = get();
     const api = state.apis.find(a => a.id === id);
     if (!api) return;
-    
+
     set((state) => ({
       apis: state.apis.map((a) =>
         a.id === id ? { ...a, isLoading: true, error: undefined } : a
       ),
     }));
-    
+
     try {
-      // For demo purposes, simulate API call to reqres.in
-      const response = await fetch('https://reqres.in/api/users?page=1');
+      const context = {
+        components: state.components,
+        apis: state.apis,
+        globalState: state.globalState
+      };
+
+      // Evaluate URL with expressions
+      let finalUrl = evaluateExpression(api.url, context);
+
+      // Evaluate params
+      const params = api.params ? evaluateObjectExpressions(api.params, context) : {};
+
+      // Add params to URL if GET request
+      if (api.method === 'GET' && Object.keys(params).length > 0) {
+        const urlObj = new URL(finalUrl);
+        Object.entries(params).forEach(([key, value]) => {
+          urlObj.searchParams.append(key, String(value));
+        });
+        finalUrl = urlObj.toString();
+      }
+
+      // Evaluate headers
+      const headers = evaluateObjectExpressions(api.headers, context);
+
+      // Evaluate body
+      let body = api.body;
+      if (body) {
+        body = evaluateExpression(body, context);
+        if (typeof body === 'object') {
+          body = JSON.stringify(body);
+        }
+      }
+
+      // Make the actual API call
+      const response = await fetch(finalUrl, {
+        method: api.method,
+        headers,
+        body: api.method !== 'GET' && body ? body : undefined
+      });
+
       const data = await response.json();
-      
+
       set((state) => ({
         apis: state.apis.map((a) =>
           a.id === id ? { ...a, isLoading: false, response: data } : a

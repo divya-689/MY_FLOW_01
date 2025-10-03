@@ -407,13 +407,34 @@ export const PropertiesPanel: React.FC = () => {
       case 'table':
         return (
           <div className="space-y-4">
+            {renderSection('Data', 'data', (
+              <div>
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-white mb-2">
+                    Table Data
+                    <span className="ml-1 px-1 py-0.5 bg-blue-600 text-xs rounded">JS</span>
+                  </label>
+                  <textarea
+                    value={typeof props.tableData === 'string' ? props.tableData : ''}
+                    onChange={(e) => handlePropertyChange('tableData', e.target.value)}
+                    placeholder="{{getUsersAPI.data}} or {{getUsersAPI.data.data}}"
+                    rows={3}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white text-sm font-mono focus:outline-none focus:border-blue-500 resize-none"
+                  />
+                  <p className="text-xs text-gray-400 mt-1">
+                    Bind to API response using {'{{'} {'}}'} syntax
+                  </p>
+                </div>
+              </div>
+            ))}
+
             {renderSection('Basic', 'basic', (
               <div>
                 {renderPropertyEditor('defaultSearchText', 'Default Search Text', 'text', props.defaultSearchText)}
                 {renderPropertyEditor('defaultPageSize', 'Default Page Size', 'number', props.defaultPageSize)}
               </div>
             ))}
-            
+
             {renderSection('General', 'general', (
               <div>
                 {renderPropertyEditor('visible', 'Visible', 'boolean', props.visible)}
